@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Handover - <span th:text="${dash.nomeCliente}">Cliente</span></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 60px 0; border-radius: 0 0 40px 40px; }
+        .service-card { border: none; border-radius: 16px; transition: transform 0.2s; background: white; overflow: hidden; }
+        .service-card:hover { transform: translateY(-5px); }
+        .provider-logo { width: 40px; height: 40px; object-fit: contain; }
+        .expiring-soon { border: 2px solid #ef4444 !important; }
+        .expiring-soon .vencimento-label { color: #ef4444 !important; font-weight: 800; }
+        .badge-type { background-color: #f8fafc; color: #64748b; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+    <!-- Seção de Status Especial -->
+    <div th:if="${dash.status.name() != 'ONLINE'}" class="container d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+        <div class="card p-5 text-center shadow-lg border-0" style="max-width: 500px; border-radius: 24px;">
+            <div class="h1 mb-4" th:text="${dash.status.name() == 'MANUTENCAO' ? '🚧' : '🔒'}">🚧</div>
+            <h2 class="fw-bold mb-3" th:text="${dash.status.name() == 'MANUTENCAO' ? 'Em Manutenção' : 'Acesso Bloqueado'}">Status</h2>
+            <p class="text-secondary" th:text="${dash.status.name() == 'MANUTENCAO' ? 'Estamos realizando atualizações neste painel. Por favor, tente novamente em alguns instantes.' : 'Este painel está temporariamente indisponível. Entre em contato com seu consultor.'}">Mensagem</p>
+            <hr class="my-4">
+            <small class="text-muted">MIDNIGHT HUB</small>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal (Apenas se Online) -->
+    <div th:if="${dash.status.name() == 'ONLINE'}">
+        <header class="hero shadow-lg mb-5">
+
+        <div class="container text-center">
+            <h1 class="display-4 fw-bold" th:text="${dash.nomeCliente}">Cliente S.A.</h1>
+            <p class="lead opacity-75">Serviço Ativo: <span class="fw-bold text-info" th:text="${dash.servicoAtivo}">Desenvolvimento Web</span></p>
+        </div>
+    </header>
+
+    <div class="container pb-5">
+        <div class="row">
+            <div th:each="servico : ${dash.servicos}" class="col-md-6 col-lg-4 mb-4">
+                <div class="card service-card h-100 shadow-sm border-0" 
+                     th:classappend="${servico.dataVencimento.isBefore(T(java.time.LocalDate).now().plusDays(30))} ? 'expiring-soon' : 'border-top-primary'">
+                    
+                    <div class="p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <span class="badge badge-type mb-1" th:text="${servico.tipoServico}">Hospedagem</span>
+                                <h5 class="fw-bold mb-0 text-dark" th:text="${servico.provedor}">Hostinger</h5>
+                                <small class="text-secondary" th:if="${servico.tipoHospedagem != null}" th:text="${servico.tipoHospedagem}"></small>
+                            </div>
+                            <!-- Logo Dinâmica Baseada no Provedor -->
+                            <img th:src="${'https://logo.clearbit.com/' + 
+                                (#strings.toLowerCase(servico.provedor).contains('hostinger') ? 'hostinger.com' : 
+                                 #strings.toLowerCase(servico.provedor).contains('hostgator') ? 'hostgator.com' : 
+                                 #strings.toLowerCase(servico.provedor).contains('locaweb') ? 'locaweb.com.br' : 
+                                 #strings.toLowerCase(servico.provedor).contains('wix') ? 'wix.com' : 
+                                 #strings.toLowerCase(servico.provedor).contains('google') ? 'google.com' : 
+                                 #strings.toLowerCase(servico.provedor).contains('microsoft') ? 'microsoft.com' : 
+                                 #strings.toLowerCase(servico.provedor).contains('registro.br') ? 'registro.br' : 'midnight.com')}" 
+                                 class="provider-logo" alt="Logo">
+                        </div>
+
+                        <div class="bg-light rounded p-3 mb-3">
+                            <small class="text-uppercase text-secondary fw-bold" style="font-size: 0.65rem;">Usuário / E-mail</small>
+                            <p class="mb-0 fw-semibold text-dark truncate" th:text="${servico.usuarioEmail}">admin@cliente.com</p>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <a th:href="${servico.linkAcesso}" target="_blank" class="btn btn-outline-primary btn-sm fw-bold">
+                                ACESSAR PLATAFORMA ↗
+                            </a>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-secondary d-block" style="font-size: 0.7rem;">VENCIMENTO</small>
+                                <span class="vencimento-label fw-bold" th:text="${#temporals.format(servico.dataVencimento, 'dd/MM/yyyy')}">10/12/2026</span>
+                            </div>
+                            <div th:if="${servico.dataVencimento.isBefore(T(java.time.LocalDate).now().plusDays(30))}" class="text-danger">
+                                <span class="small fw-bold">⚠️ Vence logo!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(dash.servicos)}" class="col-12 text-center py-5">
+                <p class="text-muted fs-5">Nenhum serviço disponível para este dashboard no momento.</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

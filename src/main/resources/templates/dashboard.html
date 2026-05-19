@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Midnight Hub - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .sidebar { background-color: #1e293b; min-height: 100vh; border-right: 1px solid #334155; }
+        .card { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; }
+        .btn-primary { background-color: #3b82f6; border: none; }
+        .btn-primary:hover { background-color: #2563eb; }
+        .nav-link { color: #94a3b8; }
+        .nav-link:hover, .nav-link.active { color: #3b82f6; }
+        .help-fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: 0.3s;
+            border: none;
+        }
+        .help-fab:hover { transform: scale(1.1); background-color: #2563eb; }
+        .modal-content { background-color: #1e293b; color: white; border: 1px solid #334155; }
+        .modal-header { border-bottom: 1px solid #334155; }
+        .status-badge { font-size: 0.65rem; padding: 3px 10px; border-radius: 50px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-online { background-color: #10b981; color: white; }
+        .status-manutencao { background-color: #f59e0b; color: white; }
+        .status-bloqueado { background-color: #ef4444; color: white; }
+        .card.blocked { opacity: 0.6; filter: grayscale(0.8); }
+        .card.blocked .btn:not(.btn-excluir) { pointer-events: none; opacity: 0.5; }
+        .card.blocked .btn-excluir { 
+            opacity: 1 !important; 
+            filter: none !important; 
+            background-color: rgba(239, 68, 68, 0.1); 
+            border-color: #ef4444 !important;
+            color: #ef4444 !important;
+            position: relative;
+            z-index: 10;
+        }
+        .card.blocked .btn-excluir:hover {
+            background-color: #ef4444 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+    <button class="help-fab" data-bs-toggle="modal" data-bs-target="#helpModal">?</button>
+
+    <div class="modal fade" id="helpModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Suporte & Ajuda</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Conteúdo em branco para futuro preenchimento -->
+                    <p class="text-secondary">Como podemos ajudar hoje?</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-2 d-none d-md-block sidebar p-4">
+                <h4 class="mb-4 text-primary fw-bold">Midnight Hub</h4>
+                <ul class="nav flex-column">
+                    <li class="nav-item mb-2">
+                        <a class="nav-link active" href="/dashboard">Dashboards</a>
+                    </li>
+                    <li class="nav-item mb-2">
+                        <a class="nav-link" href="/dashboard/planos">Planos</a>
+                    </li>
+                    <li class="nav-item">
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="nav-link border-0 bg-transparent">Sair</button>
+                        </form>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-10 p-5">
+                <div th:if="${param.error}" class="alert alert-warning alert-dismissible fade show border-0 shadow-sm mb-4" role="alert" style="background-color: #fef3c7; color: #92400e;">
+                    <strong>Limite atingido!</strong> Seu plano atual não permite criar mais dashboards. Faça um upgrade para continuar crescendo.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-5">
+                    <div>
+                        <h2 class="fw-bold mb-1">Bem-vindo, <span th:text="${nomeUsuario}">Usuário</span>!</h2>
+                        <span class="badge rounded-pill px-3 py-2" 
+                              th:classappend="${planoUsuario.name() == 'STANDARD' ? 'bg-secondary' : (planoUsuario.name() == 'PRO' ? 'bg-primary' : 'bg-info text-dark')}"
+                              th:text="${planoUsuario.nome}">Standard</span>
+                    </div>
+                    <a th:href="@{/dashboard/novo}" class="btn btn-primary px-4 py-2 fw-bold">+ Novo Dashboard</a>
+                </div>
+
+                <div class="row">
+                    <div th:each="dash : ${dashes}" class="col-md-4 mb-4">
+                        <div class="card p-4 shadow-sm h-100" th:classappend="${dash.status.name() == 'BLOQUEADO' ? 'blocked' : ''}">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="fw-bold mb-0 text-truncate" style="max-width: 60%;" th:text="${dash.nomeCliente}">Nome do Cliente</h5>
+                                <span class="status-badge" 
+                                      th:classappend="${dash.status.name() == 'ONLINE' ? 'status-online' : (dash.status.name() == 'MANUTENCAO' ? 'status-manutencao' : 'status-bloqueado')}"
+                                      th:text="${dash.status.descricao}">Online</span>
+                            </div>
+                            <p class="text-info small mb-2 fw-semibold" th:text="${dash.servicoAtivo}">Serviço Ativo</p>
+                            <p class="text-secondary small mb-3">Slug: <code th:text="${dash.slugUrl}">slug</code></p>
+                            <div class="d-flex gap-2 mt-auto">
+                                <a th:href="@{'/handover/' + ${dash.slugUrl}}" target="_blank" class="btn btn-outline-info btn-sm">Ver Público</a>
+                                <a th:href="@{'/dashboard/gerenciar/' + ${dash.id}}" class="btn btn-outline-light btn-sm">Gerenciar</a>
+                                <button class="btn btn-outline-danger btn-sm btn-excluir" 
+                                        th:data-id="${dash.id}" 
+                                        th:data-nome="${dash.nomeCliente}">
+                                    Excluir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(dashes)}" class="col-12 text-center py-5">
+                        <p class="text-secondary">Você ainda não possui dashboards criados.</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal de Exclusão -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-danger">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger">Confirmar Exclusão</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Esta ação é irreversível. Para confirmar, digite o nome do cliente abaixo: <br>
+                    <strong id="displayNomeCliente" class="text-white"></strong></p>
+                    <input type="text" id="confirmNomeInput" class="form-control mb-3" placeholder="Digite o nome aqui...">
+                    
+                    <form id="deleteForm" th:action="@{/dashboard/excluir/0}" method="post">
+                        <button type="submit" id="btnConfirmDelete" class="btn btn-danger w-100 fw-bold" disabled>EXCLUIR PERMANENTEMENTE</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentDashId = null;
+        let currentDashNome = '';
+        const deleteModalElement = document.getElementById('deleteModal');
+        const deleteModal = new bootstrap.Modal(deleteModalElement);
+        const confirmInput = document.getElementById('confirmNomeInput');
+        const confirmBtn = document.getElementById('btnConfirmDelete');
+        const deleteForm = document.getElementById('deleteForm');
+        const displayNome = document.getElementById('displayNomeCliente');
+
+        document.querySelectorAll('.btn-excluir').forEach(button => {
+            button.addEventListener('click', function() {
+                const id = this.getAttribute('data-id');
+                const nome = this.getAttribute('data-nome');
+                abrirModalExclusao(id, nome);
+            });
+        });
+
+        function abrirModalExclusao(id, nome) {
+            currentDashId = id;
+            currentDashNome = nome;
+            displayNome.innerText = nome;
+            confirmInput.value = '';
+            confirmBtn.disabled = true;
+            deleteForm.action = '/dashboard/excluir/' + id;
+            deleteModal.show();
+        }
+
+        confirmInput.addEventListener('input', (e) => {
+            confirmBtn.disabled = e.target.value !== currentDashNome;
+        });
+    </script>
+</body>
+</html>
