@@ -29,6 +29,11 @@
             </div>
             
             <div class="d-flex gap-3">
+                <!-- Opção Enterprise: Gerenciar Equipe deste Dashboard -->
+                <a th:if="${dash.tipo != null && dash.tipo.name() == 'ENTERPRISE'}" 
+                   th:href="@{'/enterprise/funcionarios?dashId=' + ${dash.id}}" 
+                   class="btn btn-outline-info fw-bold">👥 Gerenciar Equipe</a>
+
                 <!-- Seletor de Status (Apenas se não estiver bloqueado) -->
                 <form th:if="${dash.status.name() != 'BLOQUEADO'}" th:action="@{'/dashboard/gerenciar/' + ${dash.id} + '/status'}" method="post" class="d-flex align-items-center gap-2">
                     <select name="novoStatus" class="form-select form-select-sm" style="width: auto; background-color: #334155; color: white; border: 1px solid #475569;" onchange="this.form.submit()">
@@ -54,6 +59,7 @@
                                     <th>Usuário / E-mail</th>
                                     <th>Link / Plataforma</th>
                                     <th>Vencimento</th>
+                                    <th>Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -68,6 +74,13 @@
                                         <a th:if="${servico.linkAcesso != null}" th:href="${servico.linkAcesso}" target="_blank" class="text-info">Acessar</a>
                                     </td>
                                     <td th:text="${#temporals.format(servico.dataVencimento, 'dd/MM/yyyy')}">01/01/2026</td>
+                                    <td>
+                                        <form th:action="@{'/dashboard/gerenciar/' + ${dash.id} + '/servico/excluir/' + ${servico.id}}" method="post" onsubmit="return confirm('Tem certeza que deseja remover este serviço?')">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                Remover
+                                            </button>
+                                        </form>
+                                    </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(dash.servicos)}">
                                     <td colspan="4" class="text-center text-secondary py-4">Nenhum serviço cadastrado para este cliente.</td>

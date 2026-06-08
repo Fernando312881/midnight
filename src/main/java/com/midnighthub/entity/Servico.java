@@ -42,6 +42,9 @@ public class Servico {
     @Column(name = "link_acesso")
     private String linkAcesso;
 
+    @Column(name = "foto_custom_url")
+    private String fotoCustomUrl;
+
     @Column(name = "data_vencimento", nullable = false)
     private LocalDate dataVencimento;
 

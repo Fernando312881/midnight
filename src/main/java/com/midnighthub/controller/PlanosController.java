@@ -1,6 +1,6 @@
 package com.midnighthub.controller;
 
-import com.midnighthub.entity.Plano;
+import com.midnighthub.entity.PlanTipo;
 import com.midnighthub.entity.Usuario;
 import com.midnighthub.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,10 +29,13 @@ public class PlanosController {
     }
 
     @PostMapping("/mudar")
-    public String mudarPlano(@AuthenticationPrincipal UserDetails userDetails, @RequestParam Plano novoPlano) {
+    public String mudarPlano(@AuthenticationPrincipal UserDetails userDetails, @RequestParam PlanTipo novoPlano) {
         Usuario usuario = getUsuarioLogado(userDetails);
+        
+        // Agora a mudança de plano é direta, sem integração externa
         usuario.setPlano(novoPlano);
         usuarioRepository.save(usuario);
+        
         return "redirect:/dashboard/planos?sucesso";
     }
 

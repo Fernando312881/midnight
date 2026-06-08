@@ -61,6 +61,13 @@
                 </div>
                 <input th:if="${planoUsuario.name() != 'STANDARD'}" type="date" th:field="*{dataVencimento}" class="form-control" required>
             </div>
+
+            <!-- Opção Enterprise: Foto Customizada -->
+            <div class="mb-4" th:if="${planoUsuario.name() == 'ENTERPRISE'}">
+                <label class="form-label text-secondary small fw-bold text-info">+ ENVIAR FOTO CUSTOMIZADA (URL)</label>
+                <input type="url" th:field="*{fotoCustomUrl}" class="form-control" placeholder="URL da imagem (Ex: S3, Imgur ou Servidor Interno)">
+                <p class="text-secondary small mt-1">Se preenchido, esta imagem substituirá o ícone automático.</p>
+            </div>
             
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary w-100 fw-bold">SALVAR SERVIÇO</button>

@@ -6,6 +6,8 @@ import com.midnighthub.entity.Usuario;
 import com.midnighthub.repository.DashRepository;
 import com.midnighthub.repository.ServicoRepository;
 import com.midnighthub.repository.UsuarioRepository;
+import com.midnighthub.service.DashService;
+import com.midnighthub.service.ServicoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,13 +23,26 @@ public class DashboardController {
     private final DashRepository dashRepository;
     private final UsuarioRepository usuarioRepository;
     private final ServicoRepository servicoRepository;
+    private final DashService dashService;
+    private final ServicoService servicoService;
 
     @GetMapping
     public String index(@AuthenticationPrincipal UserDetails userDetails, Model model) {
         Usuario usuario = getUsuarioLogado(userDetails);
         
-        java.util.List<Dash> dashes = usuario.getDashes();
-        int limite = getLimitePlan(usuario.getPlano());
+        java.util.List<Dash> dashes;
+        if (usuario.getRole() == com.midnighthub.entity.UserRole.EMPLOYEE) {
+            dashes = usuario.getDashboardsAcessiveis();
+        } else if (usuario.getRole() == com.midnighthub.entity.UserRole.MANAGER && usuario.getManagedDash() != null) {
+            // Manager vê o dashboard principal que gerencia + todos os sub-dashboards dele
+            dashes = new java.util.ArrayList<>();
+            dashes.add(usuario.getManagedDash());
+            dashes.addAll(usuario.getManagedDash().getSubDashes());
+        } else {
+            dashes = usuario.getDashes();
+        }
+        
+        int limite = usuario.getPlano().getMaxDashboards();
         
         // Marcar dashboards como bloqueados se excederem o limite (ex: após um downgrade)
         for (int i = 0; i < dashes.size(); i++) {
@@ -43,17 +58,11 @@ public class DashboardController {
         model.addAttribute("dashes", dashes);
         model.addAttribute("nomeUsuario", usuario.getNome());
         model.addAttribute("planoUsuario", usuario.getPlano());
+        model.addAttribute("roleUsuario", usuario.getRole());
         return "dashboard";
     }
 
-    private int getLimitePlan(com.midnighthub.entity.Plano plano) {
-        switch (plano) {
-            case STANDARD: return 5;
-            case PRO: return 15;
-            case PRO_PLUS: return -1; // Ilimitado
-            default: return 0;
-        }
-    }
+    // Método removido pois os limites agora estão no Enum PlanTipo
 
     @GetMapping("/novo")
     public String novoForm(@AuthenticationPrincipal UserDetails userDetails, Model model) {
@@ -70,34 +79,22 @@ public class DashboardController {
 
     @PostMapping("/salvar")
     public String salvar(@AuthenticationPrincipal UserDetails userDetails, Dash dash) {
-        Usuario usuario = getUsuarioLogado(userDetails);
-        
-        // Verificar limite de dashboards novamente no POST por segurança
-        if (atingiuLimiteDashboards(usuario)) {
+        try {
+            Usuario usuario = getUsuarioLogado(userDetails);
+            
+            // Se for um Manager criando um dash, ele automaticamente se torna um sub-dash do dash que ele gerencia
+            if (usuario.getRole() == com.midnighthub.entity.UserRole.MANAGER && usuario.getManagedDash() != null) {
+                dash.setParent(usuario.getManagedDash());
+                dash.setUsuario(usuario.getManagedDash().getUsuario()); // O dono continua sendo o Owner
+            } else {
+                dash.setUsuario(usuario);
+            }
+            
+            dashService.saveDash(dash, dash.getUsuario());
+            return "redirect:/dashboard";
+        } catch (RuntimeException e) {
             return "redirect:/dashboard?error=limite";
         }
-
-        dash.setUsuario(usuario);
-        
-        // Geração automática do Slug
-        String baseSlug = dash.getNomeCliente();
-        if (dash.getNomeEmpresa() != null && !dash.getNomeEmpresa().isEmpty()) {
-            baseSlug += "-" + dash.getNomeEmpresa();
-        }
-        
-        // Limpar o slug (remover acentos, espaços e caracteres especiais)
-        String slug = baseSlug.toLowerCase()
-                .replaceAll("[^a-z0-9]", "-")
-                .replaceAll("-+", "-")
-                .replaceAll("^-|-$", "");
-        
-        // Adiciona um sufixo aleatório curto para garantir que o link seja único
-        slug += "-" + (int)(Math.random() * 1000);
-        
-        dash.setSlugUrl(slug);
-        
-        dashRepository.save(dash);
-        return "redirect:/dashboard";
     }
 
     @GetMapping("/gerenciar/{id}")
@@ -125,12 +122,44 @@ public class DashboardController {
     }
 
     @PostMapping("/servico/salvar")
-    public String salvarServico(Servico servico, @RequestParam Long dashId) {
+    public String salvarServico(@AuthenticationPrincipal UserDetails userDetails, Servico servico, @RequestParam Long dashId) {
+        try {
+            Usuario usuario = getUsuarioLogado(userDetails);
+            if (usuario.getRole() == com.midnighthub.entity.UserRole.EMPLOYEE) {
+                return "redirect:/dashboard/gerenciar/" + dashId + "?error=permissao";
+            }
+            Dash dash = dashRepository.findById(dashId)
+                    .orElseThrow(() -> new RuntimeException("Dashboard não encontrado"));
+            servico.setDash(dash);
+            servicoService.saveServico(servico, usuario);
+            return "redirect:/dashboard/gerenciar/" + dashId;
+        } catch (RuntimeException e) {
+            return "redirect:/dashboard/gerenciar/" + dashId + "?error=limite";
+        }
+    }
+
+    @PostMapping("/gerenciar/{dashId}/servico/excluir/{servicoId}")
+    public String excluirServico(@PathVariable Long dashId, @PathVariable Long servicoId, @AuthenticationPrincipal UserDetails userDetails) {
+        Usuario usuario = getUsuarioLogado(userDetails);
+        if (usuario.getRole() == com.midnighthub.entity.UserRole.EMPLOYEE) {
+            return "redirect:/dashboard/gerenciar/" + dashId + "?error=permissao";
+        }
         Dash dash = dashRepository.findById(dashId)
                 .orElseThrow(() -> new RuntimeException("Dashboard não encontrado"));
-        servico.setDash(dash);
-        servicoRepository.save(servico);
-        return "redirect:/dashboard/gerenciar/" + dashId;
+
+        if (!dash.getUsuario().getId().equals(usuario.getId())) {
+            throw new RuntimeException("Acesso negado");
+        }
+
+        Servico servico = servicoRepository.findById(servicoId)
+                .orElseThrow(() -> new RuntimeException("Serviço não encontrado"));
+
+        if (!servico.getDash().getId().equals(dash.getId())) {
+            throw new RuntimeException("Serviço não pertence a este dashboard");
+        }
+
+        servicoService.deleteServico(servicoId);
+        return "redirect:/dashboard/gerenciar/" + dashId + "?servicoExcluido";
     }
 
     @PostMapping("/excluir/{id}")
@@ -138,6 +167,9 @@ public class DashboardController {
     public String excluir(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         try {
             Usuario usuario = getUsuarioLogado(userDetails);
+            if (usuario.getRole() == com.midnighthub.entity.UserRole.EMPLOYEE) {
+                return "redirect:/dashboard?error=permissao";
+            }
             Dash dash = dashRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Dashboard não encontrado"));
             
@@ -157,6 +189,9 @@ public class DashboardController {
     @PostMapping("/gerenciar/{id}/status")
     public String atualizarStatus(@PathVariable Long id, @RequestParam com.midnighthub.entity.StatusDash novoStatus, @AuthenticationPrincipal UserDetails userDetails) {
         Usuario usuario = getUsuarioLogado(userDetails);
+        if (usuario.getRole() == com.midnighthub.entity.UserRole.EMPLOYEE) {
+            return "redirect:/dashboard/gerenciar/" + id + "?error=permissao";
+        }
         Dash dash = dashRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Dashboard não encontrado"));
 
@@ -180,15 +215,7 @@ public class DashboardController {
 
     private boolean atingiuLimiteDashboards(Usuario usuario) {
         int totalDashes = usuario.getDashes().size();
-        switch (usuario.getPlano()) {
-            case STANDARD:
-                return totalDashes >= 5;
-            case PRO:
-                return totalDashes >= 15;
-            case PRO_PLUS:
-                return false; // Ilimitado
-            default:
-                return true;
-        }
+        int max = usuario.getPlano().getMaxDashboards();
+        return max != -1 && totalDashes >= max;
     }
 }

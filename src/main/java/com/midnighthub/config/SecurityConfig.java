@@ -22,6 +22,8 @@ public class SecurityConfig {
             .authorizeHttpRequests((requests) -> requests
                 // Rotas Públicas
                 .requestMatchers("/", "/handover/**", "/css/**", "/js/**", "/login", "/registrar").permitAll()
+                // Rotas Enterprise
+                .requestMatchers("/enterprise/**").hasRole("ENTERPRISE")
                 // Todo o resto (Dashboard, etc) exige login
                 .anyRequest().authenticated()
             )
@@ -47,7 +49,7 @@ public class SecurityConfig {
         return email -> repository.findByEmail(email)
                 .map(u -> User.withUsername(u.getEmail())
                         .password(u.getSenha())
-                        .roles("USER")
+                        .roles(u.getRole().name(), u.getPlano().name())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + email));
     }

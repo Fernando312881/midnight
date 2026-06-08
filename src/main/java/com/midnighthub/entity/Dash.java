@@ -41,6 +41,17 @@ public class Dash {
     @Column(nullable = false)
     private StatusDash status = StatusDash.ONLINE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DashTipo tipo = DashTipo.NORMAL;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Dash parent;
+
+    @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL)
+    private List<Dash> subDashes;
+
     @OneToMany(mappedBy = "dash", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Servico> servicos;
 }

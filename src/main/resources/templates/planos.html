@@ -5,6 +5,7 @@
     <title>Gerenciar Planos - Midnight Hub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/principal.css}">
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
         .sidebar { background-color: #1e293b; min-height: 100vh; border-right: 1px solid #334155; }
@@ -77,10 +78,11 @@
                                 <span class="fs-2 fw-bold">Grátis</span>
                             </div>
                             <ul class="feature-list">
-                                <li class="included">Produtos/Assinaturas ilimitadas</li>
-                                <li class="included">Até 5 Dashboards</li>
-                                <li class="not-included">Data de validade de assinaturas</li>
-                                <li class="not-included">DNS para seu domínio</li>
+                                <li class="included">Até 50 produtos</li>
+                                <li class="included">Até 2 Dashboards</li>
+                                <li class="included">1 Usuário</li>
+                                <li class="not-included">Data de validade de serviços</li>
+                                <li class="not-included">Logo Customizada (URL)</li>
                             </ul>
                             <form th:if="${planoAtual.name() != 'STANDARD'}" th:action="@{/dashboard/planos/mudar}" method="post">
                                 <input type="hidden" name="novoPlano" value="STANDARD">
@@ -100,11 +102,11 @@
                                 <span class="fs-2 fw-bold">R$ 15</span><span class="text-secondary">/mês</span>
                             </div>
                             <ul class="feature-list">
-                                <li class="included">Produtos/Assinaturas ilimitadas</li>
+                                <li class="included">Produtos ilimitados</li>
                                 <li class="included">Até 15 Dashboards</li>
-                                <li class="included">Data de validade de assinaturas</li>
-                                <li class="included">Suporte</li>
-                                <li class="not-included">DNS para seu domínio</li>
+                                <li class="included">Até 3 Usuários</li>
+                                <li class="included">Data de validade de serviços</li>
+                                <li class="not-included">Logo Customizada (URL)</li>
                             </ul>
                             <form th:if="${planoAtual.name() != 'PRO'}" th:action="@{/dashboard/planos/mudar}" method="post">
                                 <input type="hidden" name="novoPlano" value="PRO">
@@ -124,16 +126,41 @@
                                 <span class="fs-2 fw-bold">R$ 30</span><span class="text-secondary">/mês</span>
                             </div>
                             <ul class="feature-list">
-                                <li class="included">Produtos/Assinaturas ilimitadas</li>
+                                <li class="included">Produtos ilimitados</li>
                                 <li class="included">Dashboards ilimitados</li>
-                                <li class="included">Data de validade de assinaturas</li>
-                                <li class="included">Suporte Prioritário</li>
-                                <li class="included">DNS para seu domínio</li>
+                                <li class="included">Usuários ilimitados</li>
+                                <li class="included">Data de validade de serviços</li>
+                                <li class="included">Logo Customizada (URL)</li>
                             </ul>
                             <form th:if="${planoAtual.name() != 'PRO_PLUS'}" th:action="@{/dashboard/planos/mudar}" method="post">
                                 <input type="hidden" name="novoPlano" value="PRO_PLUS">
                                 <button type="submit" class="btn btn-plan-change w-100 py-2">Alterar para Pro+</button>
                             </form>
+                        </div>
+                    </div>
+
+                    <!-- Enterprise -->
+                    <div class="col-md-4 mt-4">
+                        <div class="card p-4 h-100" th:classappend="${planoAtual.name() == 'ENTERPRISE' ? 'active shadow' : ''}">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <h4 class="fw-bold mb-0">Enterprise</h4>
+                                <span th:if="${planoAtual.name() == 'ENTERPRISE'}" class="badge bg-primary">Plano Atual</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="fs-2 fw-bold">R$ 99</span><span class="text-secondary">/mês</span>
+                            </div>
+                            <ul class="feature-list">
+                                <li class="included">Tudo do Pro+</li>
+                                <li class="included">Hierarquia (Owner/Manager/Employee)</li>
+                                <li class="included">Dashboard de Funcionários</li>
+                                <li class="included">Permissões Granulares por Dashboard</li>
+                                <li class="included">Fotos Customizadas de Ativos</li>
+                            </ul>
+                            <form th:if="${planoAtual.name() != 'ENTERPRISE'}" th:action="@{/dashboard/planos/mudar}" method="post">
+                                <input type="hidden" name="novoPlano" value="ENTERPRISE">
+                                <button type="submit" class="btn btn-plan-change w-100 py-2">Alterar para Enterprise</button>
+                            </form>
+                            <button th:if="${planoAtual.name() == 'ENTERPRISE'}" class="btn btn-secondary w-100 py-2" disabled>Plano Ativo</button>
                         </div>
                     </div>
                 </div>
